@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Геокод Казахстана: игра</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion: a school quiz game, bright and playful
+   IDEA   a printed fold-out board game map of Kazakhstan with a winding path of 64 stops
+   PICTURE the illustrated map: six zones (city, lake, mountains, steppe, forest, nomad camp) and the path with tokens
+   COLOUR  steppe green ground, sky blue, wood-brown plaques, six category colours on the stops
+   TYPE    Rubik for display, PT Sans for text
+   LAYOUT  laptop: map left, turn panel right; 720px and phone: title, map, then panel */
+:root{color-scheme:light;--bg:#123F36;--ink:#1D2321;--card:#FFFBF0;--wood:#8B5A2B;--accent:#E8452C}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(circle at 30% 0%,#1C5A4C,#0E332C 70%) fixed;background-color:var(--bg);color:var(--ink);font:16px/1.5 "PT Sans",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1360px;margin:0 auto;padding:16px max(2vw,12px) 28px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;color:#F4F0DC;padding:4px 4px 12px}
+h1{font:800 clamp(26px,3.4vw,40px)/1.05 Rubik,sans-serif;margin:0;letter-spacing:-.01em}
+header p{margin:0;color:#BFD8CC;font-size:15px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+@media(max-width:1000px){.game{grid-template-columns:minmax(0,1fr)}}
+.board{background:#5E3A1A;border-radius:22px;padding:8px;box-shadow:0 10px 0 #3D2410}
+.board svg{display:block;width:100%;height:auto;border-radius:16px}
+.panel{background:var(--card);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 8px 0 #C9BE9A}
+.panel h2{font:700 20px/1.1 Rubik,sans-serif;margin:0}
+.turn{display:flex;align-items:center;gap:12px}
+.chip{width:22px;height:22px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #0003;flex:none}
+.dicebox{display:flex;align-items:center;gap:14px}
+#die{width:72px;height:72px;flex:none}
+button{font:700 16px Rubik,sans-serif;border:0;border-radius:14px;padding:12px 18px;min-height:48px;cursor:pointer;background:#E3DCC4;color:#2B2A24;box-shadow:0 4px 0 #B8AE8D}
+button:hover{filter:brightness(1.05)}button:active{transform:translateY(3px);box-shadow:0 1px 0 #B8AE8D}
+button:focus-visible,input:focus-visible{outline:3px solid #1E6FD9;outline-offset:2px}
+button.go{background:var(--accent);color:#fff;box-shadow:0 4px 0 #A42A16;flex:1}
+button:disabled{opacity:.5;cursor:default;transform:none}
+.players{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.players li{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px}
+.players li.on{background:#F3E7BF}
+.players .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.players .st{font-size:14px;color:#55524A;white-space:nowrap}
+.players input{flex:1;font:16px "PT Sans",sans-serif;padding:8px 10px;border:2px solid #CFC5A5;border-radius:10px;background:#fff;min-height:44px}
+.small{padding:8px 12px;min-height:44px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg label{display:flex;align-items:center;gap:6px;font-size:15px;padding:6px 10px;border:2px solid #D9CFAE;border-radius:10px;cursor:pointer;min-height:44px}
+.seg input{width:18px;height:18px;accent-color:var(--accent)}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;font-size:14px}
+.legend span{display:flex;align-items:center;gap:6px;line-height:1.15}
+.legend i{width:14px;height:14px;border-radius:50%;flex:none;border:3px solid}
+.log{font-size:14px;color:#4A473F;max-height:120px;overflow:auto;margin:0;padding-left:18px}
+.modal{position:fixed;inset:0;background:#0B1F1BCC;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.modal.show{display:flex}
+.qcard{background:#fff;border-radius:22px;width:min(560px,100%);overflow:hidden;box-shadow:0 14px 0 #0004;max-height:calc(100% - 16px);overflow-y:auto}
+.qhead{display:flex;align-items:center;gap:12px;padding:14px 18px;font:700 15px Rubik,sans-serif}
+.qhead b{margin-left:auto;font:800 30px/1 Rubik,sans-serif}
+.qbody{padding:18px;display:flex;flex-direction:column;gap:12px}
+.qtext{font:700 21px/1.3 "PT Sans",sans-serif;margin:0}
+.who{font-size:14px;color:#5A574F;margin:0}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;background:#F4F1E6;box-shadow:0 3px 0 #D3CCB4;font:700 16px/1.3 "PT Sans",sans-serif;padding:12px 14px}
+.opts button.ok{background:#2E9B57;color:#fff;box-shadow:0 3px 0 #1D6B3A}
+.opts button.bad{background:#D8452E;color:#fff;box-shadow:0 3px 0 #96301F}
+.verdict{font:700 18px Rubik,sans-serif;margin:0}
+.ans{background:#F4F1E6;border-radius:12px;padding:10px 14px;margin:0}
+.win{text-align:center;padding:26px 20px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.win h3{font:800 34px/1.1 Rubik,sans-serif;margin:0}
+.note{font-size:13px;color:#BFD8CC;margin:10px 4px 0}
+.hop{transition:transform .2s ease-out}
+@media(prefers-reduced-motion:reduce){.hop{transition:none}}
+@media(max-width:600px){.wrap{padding:10px 10px 24px}.board{padding:5px;border-radius:16px}.panel{padding:14px}.qtext{font-size:19px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Геокод Казахстана</h1><p>Игра-ходилка по географии: 64 вопроса, от 2 до 6 команд</p></header>
+<div class="game">
+<div class="board"><svg id="map" viewBox="0 0 1200 800" role="img" aria-label="Игровая карта: дорожка из 64 клеток через шесть зон Казахстана"></svg></div>
+<aside class="panel" id="panel"></aside>
+</div>
+<p class="note">Вопросы взяты из проектной работы «Геокод Казахстана», Школа-Лицей №79, СОЧ 2 четверть.</p>
+</div>
+<div class="modal" id="modal" aria-live="polite"><div class="qcard" id="qcard" role="dialog" aria-modal="true"></div></div>
+<script>
+{
+const CELLS=[[0, "На территории какого региона Казахстана у подножия горных массивов Алтая расположен город Риддер?", "Восточно-Казахстанская область"], [1, "Какой водный поток прорезал знаменитый каньон в Алматинской области?", "Чарын"], [2, "Какой горный пик считается высочайшей вершиной Казахстана и какова его отметка над уровнем моря?", "Пик Хан-Тенгри, 6995 м"], [3, "Среди песчаных пустынь, целиком лежащих в границах республики, какая является самой обширной?", "Мойынкум"], [4, "Старейший национальный парк страны, образованный в 1985 году, носит какое название?", "Баянаульский государственный национальный природный парк"], [5, "Относительно экватора и нулевого меридиана в каких двух полушариях Земли лежит территория Казахстана?", "В Северном и Восточном полушариях"], [0, "Где в Казахстане можно оказаться в самой низкой точке страны (около 132 метров ниже уровня моря), не спускаясь под землю?", "В Мангистауской области, во впадине Карагие"], [1, "В котловину какого водоёма направляет свои воды река Сырдарья?", "Малое Аральское море"], [2, "В каком горном хребте расположен самый большой по площади и длине ледник Казахстана и как он называется?", "Ледник Корженевского в Заилийском Алатау"], [3, "Какой многолетний злак является главным фоновым растением казахстанских степей?", "Ковыль"], [4, "На территории какого национального парка можно увидеть и услышать знаменитый Поющий бархан?", "Алтын-Эмель"], [5, "В каком диапазоне параллелей находится основная территория страны с юга на север?", "Примерно между 40° и 55° северной широты"], [0, "Среди городов Восточного Казахстана какой является одним из главных промышленных гигантов?", "Усть-Каменогорск"], [1, "Какая река в Китае называется «Чёрный Иртыш», впадает в озеро Зайсан, а вытекает из него уже под привычным для Казахстана названием?", "Иртыш"], [2, "Какой водопад в горах Жетысуского Алатау удерживает статус самого высокого в республике?", "Бурхан-Булак"], [3, "В какой географической части страны раскинулась песчаная пустыня Мойынкум?", "На юге Казахстана - в Жамбылской и Туркестанской областях"], [4, "Горные озёра Кольсай и Каинды находятся под охраной какого национального парка?", "Государственный национальный природный парк «Кольсайские озёра»"], [5, "Какими меридианами ограничена территория Казахстана с запада на восток?", "Примерно между 46° и 87° восточной долготы"], [0, "Статус самого молодого областного центра республики сегодня носит какой город?", "Конаев"], [1, "Какая главная река формирует приток воды к южному побережью озера Балхаш?", "Или"], [2, "К какой крупной горной системе относится территория, где расположен Чарынский каньон?", "Тянь-Шань"], [3, "Какая реликтовая антилопа считается живым символом степей Казахстана?", "Сайгак"], [4, "Недалеко от Шымкента, в отрогах Западного Тянь-Шаня, раскинулся какой национальный парк?", "Сайрам-Угамский национальный парк"], [5, "Сколько километров составляет максимальная протяжённость Казахстана от крайних западных до крайних восточных границ?", "Около 3000 км"], [0, "Географически город Байконур окружён территорией какой области?", "Кызылординской области"], [1, "Какая река, уступающая в Европе по длине только Волге и Дунаю, впадает в Каспийское море?", "Урал"], [2, "Южным продолжением какой древней горной системы являются Мугоджары?", "Уральских гор"], [3, "Между низовьями рек Или и Каратал, к югу от озера Балхаш, расположена какая песчаная пустыня?", "Сарыесик-Атырау"], [4, "Самым первым заповедником, открытым в Казахстане в 1926 году, является какой из них?", "Аксу-Жабаглинский заповедник"], [5, "Недалеко от какого города области Улытау расположен условный географический центр Казахстана?", "Вблизи Жезказгана"], [0, "Выход к побережью Каспийского моря имеют какие две области страны?", "Атырауская и Мангистауская"], [1, "С экологической проблемой какого водоёма Центрального Казахстана связано историческое загрязнение ртутью от промышленных сбросов завода в Темиртау?", "Река Нура"], [2, "По какой причине горную страну Сарыарку называют иначе и как звучит её второе географическое имя?", "Казахский мелкосопочник; за сотни лет древние горы разрушились под действием ветра и воды, превратившись в невысокие сопки"], [3, "В результате какого экологического процесса на карте мира появилась молодая пустыня Аралкум?", "Она образовалась на месте высохшего дна Аральского моря"], [4, "Самая северная в мире гнездовая колония розовых фламинго охраняется на территории какого заповедника?", "Коргалжынского заповедника"], [5, "На территории какого духовного и исторического города возвышается мавзолей Ходжи Ахмеда Ясави, внесённый в список ЮНЕСКО?", "Туркестан"], [0, "По площади территории первое место среди всех областей Казахстана занимает какая из них?", "Актюбинская область"], [1, "Какое крупное искусственное водохранилище расположено в Алматинской области на реке Или?", "Капчагайское водохранилище"], [2, "Какой живописный горный массив возвышается в степи между Сарыаркой и северным побережьем озера Балхаш?", "Бектау-Ата"], [3, "Какие два типа почв преобладают в степной природной зоне Казахстана?", "Чернозёмы и каштановые почвы"], [4, "Пустынные ландшафты плато Устюрт в Мангистауской области охраняет какой заповедник?", "Устюртский заповедник"], [5, "Уникальный средневековый мавзолей Айша-Биби с резной терракотовой облицовкой расположен в окрестностях какого города?", "Тараз"], [0, "Прямо на берегу бессточного солёного водоёма, не имеющего естественного выхода в Мировой океан, стоит какой крупный казахстанский город?", "Актау, на берегу Каспийского моря"], [1, "Какое живописное озеро расположено среди горно-таёжных ландшафтов Восточного Казахстана?", "Маркаколь"], [2, "Какая обширная низменная равнина охватывает бассейн реки Сырдарьи на юге Казахстана?", "Туранская низменность"], [3, "Междуречье Сырдарьи и Амударьи занимает какая огромная песчаная пустыня?", "Кызылкум"], [4, "Какой заповедник был основан на бывшем острове Аральского моря и сегодня охраняет экосистемы Приаралья?", "Барсакельмесский заповедник"], [5, "Археологический ландшафт с наскальными рисунками Тамгалы охраняемый ЮНЕСКО, находится в пределах какой области?", "В Алматинской области"], [0, "Из всех мегаполисов и крупных городов Казахстана ближе всего к границе с Китаем находится какой город?", "Алматы"], [1, "Какой крупный естественный водоём целиком лежит в пределах границ Казахстана?", "Озеро Балхаш"], [2, "Где расположена самая глубокая сухая впадина страны и на сколько метров она опускается ниже уровня Мирового океана?", "Впадина Карагие в Мангистауской области, -132 метра"], [3, "Как называется плоская глинистая поверхность в пустынях, которая при высыхании растрескивается на многоугольники?", "Такыр"], [4, "На территории какой области находится Маркакольский государственный природный заповедник?", "В Восточно-Казахстанской области"], [5, "В какой курортной зоне Акмолинской области находятся живописные озёра и знаменитые скалы Окжетпес и Жумбактас?", "Боровое"], [0, "Какой крупный город расположен на реке, которая относится к бассейну Северного Ледовитого океана?", "Астана, на реке Есиль"], [1, "Какое озеро, известное своими лечебными грязями и минеральной водой, находится в Павлодарской области?", "Мойылды"], [2, "Какое пустынное плато протянулось между Каспийским и Аральским морями и как называют его крутые обрывистые уступы?", "Плато Устюрт"], [3, "По какому географическому направлению происходит закономерная смена природных зон на равнинной части Казахстана?", "С севера на юг - от лесостепи к степи, полупустыне и пустыне"], [4, "Какой лесной памятник природы в Северо-Казахстанской области известен своим уникальным сосновым бором?", "Серебряный бор"], [5, "Какой высокогорный горнолыжный курорт в ущелье Заилийского Алатау расположен вблизи Алматы?", "Шымбулак"], [0, "На берегах реки Сырдарьи вырос какой крупный город юга Казахстана?", "Кызылорда"], [1, "Какое крупное водохранилище Туркестанской области играет ключевую роль в ирригации региона?", "Шардаринское водохранилище"], [2, "Какой горный хребет тянется с северо-запада на юго-восток по территории Туркестанской и Жамбылской областей?", "Хребет Каратау"], [3, "Для какой природной зоны Казахстана наиболее характерны обширные песчаные массивы и барханы?", "Для пустынной зоны"]];
+const CATS=[
+ {n:'Код территории',f:'#F6C47E',d:'#8A4B00'},
+ {n:'Водный код',f:'#93CBF2',d:'#0B4F7A'},
+ {n:'Рельефный код',f:'#EBA48F',d:'#8A2E14'},
+ {n:'Код природных ландшафтов',f:'#D6E07F',d:'#4F5A00'},
+ {n:'Зелёный щит Казахстана',f:'#86CFA0',d:'#14592F'},
+ {n:'Код путешественника',f:'#C9B1EA',d:'#4B2A80'}];
+const PCOL=['#E8452C','#1E6FD9','#F2B705','#7B3FC4','#12A37A','#E5649B'];
+const DEF=['Команда 1','Команда 2','Команда 3'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+let S;
+const fresh=names=>({players:names.map((n,i)=>({name:n,color:PCOL[i],pos:0,correct:0})),turn:0,done:{},mode:'choice',started:false,winner:null,log:[],die:1});
+/* ---------- path ---------- */
+const pts=[];
+const wave=(x,k)=>Math.sin(x/95+k)*14;
+pts.push([70,735]);
+for(let x=190;x<=1010;x+=82)pts.push([x,720+wave(x,0)]);
+for(let a=1;a<6;a++){const t=Math.PI/2-a*Math.PI/6;pts.push([1010+140*Math.cos(t)*1,580+140*Math.sin(t)])}
+for(let x=1010;x>=190;x-=82)pts.push([x,440+wave(x,2)]);
+for(let a=1;a<6;a++){const t=Math.PI/2+a*Math.PI/6;pts.push([190+140*Math.cos(t),300+140*Math.sin(t)])}
+for(let x=190;x<=1010;x+=82)pts.push([x,160+wave(x,4)]);
+pts.push([1100,150]);
+function smooth(p){let d=`M${p[0][0]},${p[0][1]}`;for(let i=0;i<p.length-1;i++){const a=p[i-1]||p[i],b=p[i],c=p[i+1],e=p[i+2]||c;d+=` C${b[0]+(c[0]-a[0])/6},${b[1]+(c[1]-a[1])/6} ${c[0]-(e[0]-b[0])/6},${c[1]-(e[1]-b[1])/6} ${c[0]},${c[1]}`}return d}
+const PD=smooth(pts);
+/* ---------- scene ---------- */
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+function plaque(x,y,t,w){w=w||t.length*8.6+30;return `<g><rect x="${x-w/2+3}" y="${y-15}" width="${w}" height="32" rx="7" fill="#3D2410" opacity=".45"/><rect x="${x-w/2}" y="${y-18}" width="${w}" height="32" rx="7" fill="#C98B4E" stroke="#6B3E17" stroke-width="3"/><rect x="${x-w/2+5}" y="${y-14}" width="${w-10}" height="6" rx="3" fill="#E3AE72"/><text x="${x}" y="${y+4}" text-anchor="middle" font-family="Rubik" font-weight="700" font-size="16" fill="#3B210B">${t}</text></g>`}
+function island(x,y,rx,ry,fill,edge){return `<ellipse cx="${x+6}" cy="${y+10}" rx="${rx}" ry="${ry}" fill="#1F5A2E" opacity=".35"/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}"/><ellipse cx="${x-rx*.15}" cy="${y-ry*.25}" rx="${rx*.8}" ry="${ry*.55}" fill="${edge}" opacity=".5"/>`}
+const pine=(x,y,s)=>`<g transform="translate(${x},${y}) scale(${s})"><rect x="-4" y="-6" width="8" height="18" fill="#6B3E17"/><path d="M0-78 26-30H12L32 0H-32L-12-30H-26z" fill="#1E6B3C"/><path d="M0-78 26-30H12L32 0H0z" fill="#155430"/><path d="M0-78-9-58 0-62z" fill="#7FCB8E"/></g>`;
+function scene(){
+ let s=`<defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ED98A"/><stop offset="1" stop-color="#4FA65E"/></linearGradient>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FD0F2"/><stop offset="1" stop-color="#C8EBF5"/></linearGradient>
+ <linearGradient id="lake" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5FB8EC"/><stop offset="1" stop-color="#1F78B8"/></linearGradient>
+ <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7D58C"/><stop offset="1" stop-color="#E2A94F"/></linearGradient></defs>
+ <rect width="1200" height="800" fill="url(#gr)"/><rect width="1200" height="120" fill="url(#sky)"/>
+ <path d="M0 120 Q150 96 300 116 T600 110 T900 118 T1200 108 V140 H0z" fill="#9ED98A"/>`;
+ for(let i=0;i<70;i++){const x=rnd()*1200,y=130+rnd()*660;s+=`<ellipse cx="${x}" cy="${y}" rx="${20+rnd()*50}" ry="${6+rnd()*12}" fill="${rnd()>.5?'#B5E39C':'#3F9450'}" opacity=".35"/>`}
+ for(let i=0;i<5;i++){const x=80+i*250+rnd()*60,y=30+rnd()*40;s+=`<g fill="#fff" opacity=".9"><ellipse cx="${x}" cy="${y}" rx="44" ry="14"/><circle cx="${x-14}" cy="${y-10}" r="16"/><circle cx="${x+12}" cy="${y-14}" r="20"/></g>`}
+ s+=`<circle cx="1110" cy="48" r="30" fill="#FFD23F"/><circle cx="1110" cy="48" r="40" fill="#FFD23F" opacity=".3"/>`;
+ s+=`<path d="M640 70q10-8 20 0q10-8 20 0M720 50q8-6 16 0q8-6 16 0" stroke="#2B4A5A" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+ /* forest - Зелёный щит, top band left */
+ s+=island(330,330,120,52,'#2F8A4A','#5CB86E');
+ [[260,330,.8],[300,345,1.1],[350,320,.9],[395,345,1.05],[430,325,.75],[330,360,.7]].forEach(p=>s+=pine(...p));
+ s+=`<path d="M410 368c6-14 18-14 24 0" fill="#C2513A"/><circle cx="242" cy="370" r="6" fill="#E8452C"/><circle cx="242" cy="368" r="2" fill="#fff"/>`;
+ s+=plaque(330,398,'Зелёный щит');
+ /* city - Код территории, top band middle */
+ s+=island(600,340,125,50,'#D8A55A','#F3CF8A');
+ [[520,'#5B8DB8',54],[548,'#7FA9CF',80],[640,'#4E7AA6',70],[668,'#8BB4D8',46]].forEach(([x,c,h])=>{s+=`<rect x="${x}" y="${345-h}" width="26" height="${h}" fill="${c}"/><rect x="${x+18}" y="${345-h}" width="8" height="${h}" fill="#000" opacity=".15"/>`;for(let y=345-h+8;y<338;y+=13)s+=`<rect x="${x+5}" y="${y}" width="5" height="6" fill="#FFF2B0"/><rect x="${x+13}" y="${y}" width="5" height="6" fill="#FFF2B0"/>`});
+ s+=`<path d="M592 345 L600 250 L608 345 Z" fill="#F5F5F0"/><path d="M600 250 L608 345 H600z" fill="#C9CCD1"/><path d="M584 270 L600 252 L616 270" stroke="#E8E8E2" stroke-width="4" fill="none"/><circle cx="600" cy="236" r="18" fill="#F2B705"/><circle cx="594" cy="230" r="6" fill="#FFE38A"/><rect x="580" y="342" width="40" height="8" rx="3" fill="#F5F5F0"/>`;
+ s+=plaque(600,398,'Код территории');
+ /* mountains - Рельефный код, top band right */
+ s+=island(875,345,125,46,'#8E8A7E','#B8B3A4');
+ [[800,345,70,95,'#8A6B55'],[900,345,95,140,'#7B5B47'],[960,345,60,80,'#957560']].forEach(([x,y,w,h,c])=>{s+=`<path d="M${x-w} ${y} L${x} ${y-h} L${x+w} ${y}z" fill="${c}"/><path d="M${x} ${y-h} L${x+w} ${y} H${x}z" fill="#000" opacity=".18"/><path d="M${x-w*.32} ${y-h*.68} L${x} ${y-h} L${x+w*.32} ${y-h*.68} L${x+w*.12} ${y-h*.62} L${x} ${y-h*.72} L${x-w*.14} ${y-h*.6}z" fill="#fff"/>`});
+ s+=`<path d="M1000 300c-6-30 6-50 2-70" stroke="#BDE7F7" stroke-width="8" fill="none" stroke-linecap="round"/>`;
+ s+=plaque(875,398,'Рельефный код');
+ /* nomad camp - Код путешественника, bottom band left */
+ s+=island(330,615,125,48,'#A7C96A','#C9E38E');
+ s+=`<rect x="250" y="580" width="90" height="38" fill="#F7F1E1"/><path d="M244 582 Q295 520 346 582z" fill="#FBF6EA"/><path d="M295 528 Q330 552 346 582 H295z" fill="#000" opacity=".1"/><rect x="250" y="592" width="90" height="8" fill="#D8452E"/><path d="M256 596h6l3-4 3 4 3-4 3 4h6M286 596h6l3-4 3 4 3-4 3 4h6M316 596h6l3-4 3 4 3-4 3 4h6" stroke="#F2B705" stroke-width="2" fill="none"/><rect x="284" y="598" width="22" height="20" rx="3" fill="#B5432C"/><circle cx="295" cy="526" r="6" fill="#D8452E"/>`;
+ s+=`<g transform="translate(400,585)"><circle r="30" fill="#FFFBF0" stroke="#6B3E17" stroke-width="4"/><path d="M0-24 7 0 0 24-7 0z" fill="#D8452E"/><path d="M0 0 7 0 0 24-7 0z" fill="#2B4A5A"/><path d="M-24 0 0-6 24 0 0 6z" fill="#2B4A5A" opacity=".55"/><circle r="4" fill="#F2B705"/></g>`;
+ s+=`<path d="M350 560v-45" stroke="#6B3E17" stroke-width="4"/><path d="M352 515h34l-8 10 8 10h-34z" fill="#21A0D8"/><circle cx="369" cy="525" r="4" fill="#F2B705"/>`;
+ s+=plaque(330,680,'Код путешественника');
+ /* steppe/desert - Ландшафты, bottom band middle */
+ s+=island(600,615,125,48,'url(#sand)','#F9E2A8');
+ s+=`<path d="M490 618 Q540 570 600 612 Q650 575 712 618z" fill="#EDB95E"/><path d="M540 588 Q570 590 600 612 H540z" fill="#C98A36" opacity=".45"/><circle cx="660" cy="548" r="22" fill="#FFB238"/><circle cx="660" cy="548" r="30" fill="#FFB238" opacity=".3"/>`;
+ [[535,620],[555,630],[575,622],[640,628],[662,620],[684,630]].forEach(([x,y],i)=>s+=`<path d="M${x} ${y}v-18" stroke="#2E7D3A" stroke-width="3"/><path d="M${x-7} ${y-28} q7 6 14 0 v10 q-7 8 -14 0z" fill="${i%2?'#E8452C':'#F2B705'}"/>`);
+ s+=`<path d="M610 600c-3-20 4-34 0-48M610 575l-12-10M610 565l10-12" stroke="#6B5A3A" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ s+=plaque(600,680,'Природные ландшафты');
+ /* lake - Водный код, bottom band right */
+ s+=island(875,612,130,52,'#7CC36B','#A7DB8F');
+ s+=`<ellipse cx="875" cy="606" rx="105" ry="36" fill="url(#lake)"/><ellipse cx="850" cy="596" rx="60" ry="12" fill="#BDE7F7" opacity=".55"/><path d="M820 616q10-6 20 0t20 0M880 624q10-6 20 0t20 0" stroke="#fff" stroke-width="3" fill="none"/><path d="M900 590 q14-28 30-6" stroke="#fff" stroke-width="2" fill="none" stroke-dasharray="3 4"/><path d="M928 586l10-4-2 9z" fill="#F2B705"/>`;
+ [[775,600],[784,606],[970,604],[978,596]].forEach(([x,y])=>s+=`<path d="M${x} ${y+14}v-28" stroke="#3F7A3A" stroke-width="3"/><rect x="${x-3}" y="${y-18}" width="6" height="12" rx="3" fill="#7A4A1E"/>`);
+ s+=plaque(875,680,'Водный код');
+ /* side decorations */
+ s+=pine(1090,400,.6)+pine(1125,415,.5)+pine(60,660,.55)+pine(95,650,.45);
+ s+=plaque(110,780,'Начало игры',150);
+ s+=`<g transform="translate(1150,128)"><path d="M0 0v-70" stroke="#5E3A1A" stroke-width="5"/><path d="M2-70h40l-10 12 10 12h-40z" fill="#E8452C"/></g>`+plaque(1070,95,'Финиш',100);
+ s+=`<path id="road" d="${PD}" fill="none" stroke="#F4ECD2" stroke-width="44" stroke-linecap="round" opacity=".85"/><path d="${PD}" fill="none" stroke="#C9B98A" stroke-width="2" stroke-dasharray="2 14" opacity=".9"/>`;
+ s+=`<g id="cells"></g><g id="toks"></g>`;
+ return s;
+}
+const svg=$('#map');svg.innerHTML=scene();
+const road=$('#road'),L=road.getTotalLength();
+const POS=[];for(let i=0;i<=65;i++){const p=road.getPointAtLength(L*i/65);POS.push([p.x,p.y])}
+function drawCells(){
+ let s='';
+ CELLS.forEach(([c],i)=>{const [x,y]=POS[i+1],k=CATS[c],dn=S.done[i];
+  s+=`<g><circle cx="${x+2}" cy="${y+4}" r="19" fill="#000" opacity=".2"/><circle cx="${x}" cy="${y}" r="18" fill="${dn?k.f:'#fff'}" stroke="${k.f}" stroke-width="6"/><circle cx="${x}" cy="${y}" r="21" fill="none" stroke="${k.d}" stroke-width="1.5"/><text x="${x}" y="${y+5}" text-anchor="middle" font-family="Rubik" font-weight="800" font-size="15" fill="${k.d}">${i+1}</text></g>`});
+ $('#cells').innerHTML=s;
+}
+function drawTokens(){
+ const at={};let s='';
+ S.players.forEach((p,i)=>{const k=Math.min(p.pos,65);(at[k]=at[k]||[]).push(i)});
+ S.players.forEach((p,i)=>{const k=Math.min(p.pos,65),g=at[k],j=g.indexOf(i),n=g.length;
+  const [x,y]=POS[k],ang=j/n*Math.PI*2-Math.PI/2,r=n>1?15:0,tx=x+r*Math.cos(ang),ty=y-14+r*Math.sin(ang);
+  s+=`<g class="hop" style="transform:translate(${tx}px,${ty}px)"><ellipse cx="2" cy="20" rx="11" ry="4" fill="#000" opacity=".3"/><path d="M-11 16 Q0-26 11 16z" fill="${p.color}" stroke="#fff" stroke-width="3"/><circle cy="-8" r="9" fill="${p.color}" stroke="#fff" stroke-width="3"/><circle cx="-3" cy="-11" r="3" fill="#fff" opacity=".7"/></g>`});
+ $('#toks').innerHTML=s;
+}
+const pipsOf={1:[[50,50]],2:[[28,28],[72,72]],3:[[26,26],[50,50],[74,74]],4:[[28,28],[72,28],[28,72],[72,72]],5:[[26,26],[74,26],[50,50],[26,74],[74,74]],6:[[28,24],[72,24],[28,50],[72,50],[28,76],[72,76]]};
+const dieSvg=v=>`<svg id="die" viewBox="0 0 100 100" role="img" aria-label="Кубик: ${v}"><rect x="6" y="10" width="88" height="88" rx="18" fill="#C9BE9A"/><rect x="4" y="4" width="88" height="88" rx="18" fill="#fff" stroke="#2B2A24" stroke-width="3"/>${pipsOf[v].map(([x,y])=>`<circle cx="${x-2}" cy="${y-2}" r="8" fill="#2B2A24"/>`).join('')}</svg>`;
+/* ---------- sound ---------- */
+let AC=null,muted=false;
+try{muted=localStorage.getItem('gk-mute')==='1'}catch(e){}
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a||muted)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol||.2,t+.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.02)}
+function noise(t0,dur,vol){const a=ac();if(!a||muted)return;const n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),g=a.createGain(),fl=a.createBiquadFilter();fl.type='bandpass';fl.frequency.value=2200;g.gain.value=vol||.25;s.buffer=b;s.connect(fl).connect(g).connect(a.destination);s.start(a.currentTime+t0)}
+const SFX={
+ click:()=>tone(660,0,.06,'triangle',.12),
+ rattle:()=>{noise(0,.05,.35);tone(300+Math.random()*200,0,.04,'square',.04)},
+ land:()=>{noise(0,.08,.4);tone(180,0,.12,'triangle',.2,120)},
+ step:i=>tone(520+i*45,0,.09,'triangle',.16,700+i*45),
+ open:()=>{tone(523,0,.12,'sine',.14);tone(784,.08,.16,'sine',.14)},
+ ok:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,i*.09,.22,'triangle',.18))},
+ bad:()=>{tone(220,0,.22,'sawtooth',.1,180);tone(165,.2,.35,'sawtooth',.1,110)},
+ back:()=>tone(600,0,.35,'sine',.14,220),
+ rest:()=>{tone(392,0,.2,'sine',.12);tone(330,.15,.3,'sine',.12)},
+ win:()=>{const ts=[0,.12,.24,.36,.56,.72,.84,1.04];[523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,ts[i],.25,'square',.08));[262,330,392].forEach(f=>tone(f,1.04,.9,'triangle',.12))}
+};
+const sfx=(k,a)=>{try{SFX[k](a)}catch(e){}};
+let busy=false;
+function panel(){
+ const P=$('#panel'),cur=S.players[S.turn];
+ const legend=`<div class="legend">${CATS.map(k=>`<span><i style="background:${k.f};border-color:${k.d}"></i>${k.n}</span>`).join('')}</div>`;
+ if(!S.started){
+  P.innerHTML=`<h2>Команды</h2><ul class="players">${S.players.map((p,i)=>`<li><span class="chip" style="background:${p.color}"></span><input id="pn${i}" value="${esc(p.name)}" aria-label="Название команды ${i+1}" maxlength="24">${S.players.length>2?`<button class="small" data-rm="${i}" aria-label="Убрать команду">✕</button>`:''}</li>`).join('')}</ul>
+  <div class="row"><button class="small" id="add" ${S.players.length>=6?'disabled':''}>+ Команда</button></div>
+  <h2>Как отвечать</h2><div class="seg"><label><input type="radio" name="md" value="choice" ${S.mode==='choice'?'checked':''}>4 варианта ответа</label><label><input type="radio" name="md" value="host" ${S.mode==='host'?'checked':''}>Ведущий проверяет</label></div>
+  <button class="go" id="start">Начать игру</button><div class="row"><button class="small" id="mute" aria-pressed="${muted}">${muted?'Звук: выкл.':'Звук: вкл.'}</button></div>${legend}`;
+  S.players.forEach((p,i)=>$('#pn'+i).addEventListener('input',e=>p.name=e.target.value||('Команда '+(i+1))));
+  P.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.players.splice(+b.dataset.rm,1);S.players.forEach((p,i)=>p.color=PCOL[i]);render()});
+  $('#add').onclick=()=>{const i=S.players.length;S.players.push({name:'Команда '+(i+1),color:PCOL[i],pos:0,correct:0});render()};
+  P.querySelectorAll('[name=md]').forEach(r=>r.onchange=()=>S.mode=r.value);
+  $('#start').onclick=()=>{ac();sfx('open');S.started=true;S.log.unshift('Игра началась! Первыми ходят: '+S.players[0].name);render()};
+  return;
+ }
+ P.innerHTML=`<div class="turn"><span class="chip" style="background:${cur.color}"></span><h2>Ходит: ${esc(cur.name)}</h2></div>
+ <div class="dicebox">${dieSvg(S.die)}<button class="go" id="roll" ${busy||S.winner!=null?'disabled':''}>Бросить кубик</button></div>
+ <ul class="players">${S.players.map((p,i)=>`<li class="${i===S.turn?'on':''}"><span class="chip" style="background:${p.color}"></span><span class="nm">${esc(p.name)}</span><span class="st">${p.pos>64?'финиш':p.pos?'клетка '+p.pos:'старт'} · ✓${p.correct}</span></li>`).join('')}</ul>
+ ${legend}<ol class="log" reversed>${S.log.slice(0,8).map(l=>`<li>${esc(l)}</li>`).join('')}</ol>
+ <div class="row"><button class="small" id="reset">Новая игра</button><button class="small" id="mute" aria-pressed="${muted}">${muted?'Звук: выкл.':'Звук: вкл.'}</button></div>`;
+ $('#roll').onclick=roll;
+ $('#reset').onclick=()=>{S=fresh(S.players.map(p=>p.name));render()};
+}
+function render(){drawCells();drawTokens();panel();const m=$('#mute');if(m)m.onclick=()=>{muted=!muted;try{localStorage.setItem('gk-mute',muted?'1':'0')}catch(e){}if(!muted){ac();sfx('click')}render()}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function roll(){
+ if(busy)return;ac();busy=true;panel();
+ for(let i=0;i<8;i++){S.die=1+Math.floor(Math.random()*6);$('#die').outerHTML=dieSvg(S.die);sfx('rattle');await wait(70)}sfx('land');await wait(250);
+ const p=S.players[S.turn],v=S.die,from=p.pos;
+ for(let i=0;i<v&&p.pos<65;i++){p.pos++;drawTokens();sfx('step',i);await wait(230)}
+ if(p.pos>64){p.pos=65;drawTokens();S.winner=S.turn;S.log.unshift(p.name+' — на финише!');busy=false;showWin();panel();return}
+ const ci=p.pos-1;
+ if(S.done[ci]){S.log.unshift(`${p.name}: клетка ${p.pos} уже пройдена — привал`);sfx('rest');next();return}
+ ask(ci,from);
+}
+function next(){S.turn=(S.turn+1)%S.players.length;busy=false;render()}
+function opts(ci){
+ const [c,,a]=CELLS[ci];const pool=[...new Set(CELLS.filter((x,j)=>x[0]===c&&j!==ci).map(x=>x[2]))].filter(x=>x!==a);
+ for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+ const o=[a,...pool.slice(0,3)];for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o;
+}
+function ask(ci,from){
+ const [c,q,a]=CELLS[ci],k=CATS[c],p=S.players[S.turn];
+ const Q=$('#qcard');
+ Q.innerHTML=`<div class="qhead" style="background:${k.f};color:${k.d}">${k.n}<b>${ci+1}</b></div><div class="qbody"><p class="who">Отвечает: ${esc(p.name)}</p><p class="qtext"></p><div id="qa"></div></div>`;
+ Q.querySelector('.qtext').textContent=q;
+ const qa=$('#qa');
+ const finish=ok=>{
+  sfx(ok?'ok':'bad');if(ok){p.correct++;S.done[ci]=true;S.log.unshift(`${p.name}: верно на клетке ${ci+1}`)}
+  else{S.log.unshift(`${p.name}: ошибка на клетке ${ci+1}, назад на ${from||'старт'}`)}
+  const v=document.createElement('div');v.className='qbody';v.style.padding='0';
+  v.innerHTML=`<p class="verdict" style="color:${ok?'#1D6B3A':'#B0321E'}">${ok?'Верно! Фишка остаётся на месте.':'Неверно. Фишка возвращается назад.'}</p><p class="ans"><b>Ответ:</b> <span></span></p><button class="go" id="cont">Дальше</button>`;
+  v.querySelector('span').textContent=a;qa.appendChild(v);
+  $('#cont').focus();
+  $('#cont').onclick=async()=>{$('#modal').classList.remove('show');sfx('click');if(!ok){await wait(150);sfx('back');p.pos=from;drawTokens();await wait(250)}next()};
+ };
+ if(S.mode==='choice'){
+  const o=opts(ci);qa.className='opts';
+  o.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{qa.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===a)x.classList.add('ok')});if(t!==a)b.classList.add('bad');finish(t===a)};qa.appendChild(b)});
+ }else{
+  qa.className='opts';
+  const r=document.createElement('button');r.className='go';r.textContent='Показать ответ';qa.appendChild(r);
+  r.onclick=()=>{sfx('click');qa.innerHTML='';const an=document.createElement('p');an.className='ans';an.innerHTML='<b>Ответ:</b> <span></span>';an.querySelector('span').textContent=a;qa.appendChild(an);
+   const row=document.createElement('div');row.className='row';row.innerHTML='<button class="go" style="background:#2E9B57;box-shadow:0 4px 0 #1D6B3A">Ответили верно</button><button class="go">Ошиблись</button>';qa.appendChild(row);
+   const [y,n]=row.querySelectorAll('button');const f=ok=>{qa.innerHTML='';finish(ok)};y.onclick=()=>f(true);n.onclick=()=>f(false)};
+ }
+ $('#modal').classList.add('show');sfx('open');
+ qa.querySelector('button')?.focus();
+}
+function showWin(){
+ const p=S.players[S.winner];
+ sfx('win');const rank=[...S.players].sort((a,b)=>b.correct-a.correct);
+ $('#qcard').innerHTML=`<div class="win"><svg width="90" height="90" viewBox="0 0 100 100" aria-hidden="true"><path d="M28 14h44v20a22 22 0 0 1-44 0z" fill="#F2B705"/><path d="M50 56v18M34 84h32v8H34z" stroke="#B8860B" stroke-width="8" fill="#B8860B"/><path d="M28 20H14q0 20 16 22M72 20h14q0 20-16 22" stroke="#F2B705" stroke-width="6" fill="none"/></svg><h3 style="color:${p.color}">${esc(p.name)} побеждает!</h3><p>Правильных ответов: ${rank.map(x=>esc(x.name)+' — '+x.correct).join(', ')}</p><button class="go" id="again">Сыграть ещё раз</button></div>`;
+ $('#modal').classList.add('show');
+ $('#again').onclick=()=>{$('#modal').classList.remove('show');S=fresh(S.players.map(x=>x.name));render()};
+}
+function start(d){S=d&&d.players?d:fresh(DEF);busy=false;render()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
