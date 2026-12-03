@@ -75,7 +75,7 @@ button:disabled{opacity:.5;cursor:default;transform:none}
 </head>
 <body>
 <div class="wrap">
-<header><h1>Геокод Казахстана</h1><p>Игра-ходилка по географии: 64 вопроса, от 2 до 6 команд</p></header>
+<header><h1>Геокод Казахстана</h1><p>Игра-ходилка по географии: 64 вопроса выпадают случайно по теме клетки, от 2 до 6 команд</p></header>
 <div class="game">
 <div class="board"><svg id="map" viewBox="0 0 1200 800" role="img" aria-label="Игровая карта: дорожка из 64 клеток через шесть зон Казахстана"></svg></div>
 <aside class="panel" id="panel"></aside>
@@ -98,7 +98,7 @@ const DEF=['Команда 1','Команда 2','Команда 3'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let S;
-const fresh=names=>({players:names.map((n,i)=>({name:n,color:PCOL[i],pos:0,correct:0})),turn:0,done:{},mode:'choice',started:false,winner:null,log:[],die:1});
+const fresh=names=>({players:names.map((n,i)=>({name:n,color:PCOL[i],pos:0,correct:0})),turn:0,done:{},used:{},mode:'choice',started:false,winner:null,log:[],die:1});
 /* ---------- path ---------- */
 const pts=[];
 const wave=(x,k)=>Math.sin(x/95+k)*14;
@@ -239,22 +239,24 @@ async function roll(){
  if(p.pos>64){p.pos=65;drawTokens();S.winner=S.turn;S.log.unshift(p.name+' — на финише!');busy=false;showWin();panel();return}
  const ci=p.pos-1;
  if(S.done[ci]){S.log.unshift(`${p.name}: клетка ${p.pos} уже пройдена — привал`);sfx('rest');next();return}
- ask(ci,from);
+ const cc=CELLS[ci][0];if(!S.used)S.used={};const pool=CELLS.map((x,j)=>j).filter(j=>CELLS[j][0]===cc&&!S.used[j]);
+ if(!pool.length){S.log.unshift(`${p.name}: вопросы темы «${CATS[cc].n}» закончились — привал`);sfx('rest');next();return}
+ ask(ci,pool[Math.floor(Math.random()*pool.length)],from);
 }
 function next(){S.turn=(S.turn+1)%S.players.length;busy=false;render()}
-function opts(ci){
- const [c,,a]=CELLS[ci];const pool=[...new Set(CELLS.filter((x,j)=>x[0]===c&&j!==ci).map(x=>x[2]))].filter(x=>x!==a);
+function opts(qi){
+ const [c,,a]=CELLS[qi];const pool=[...new Set(CELLS.filter((x,j)=>x[0]===c&&j!==qi).map(x=>x[2]))].filter(x=>x!==a);
  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
  const o=[a,...pool.slice(0,3)];for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}return o;
 }
-function ask(ci,from){
- const [c,q,a]=CELLS[ci],k=CATS[c],p=S.players[S.turn];
+function ask(ci,qi,from){
+ const [c,q,a]=CELLS[qi],k=CATS[c],p=S.players[S.turn];
  const Q=$('#qcard');
- Q.innerHTML=`<div class="qhead" style="background:${k.f};color:${k.d}">${k.n}<b>${ci+1}</b></div><div class="qbody"><p class="who">Отвечает: ${esc(p.name)}</p><p class="qtext"></p><div id="qa"></div></div>`;
+ Q.innerHTML=`<div class="qhead" style="background:${k.f};color:${k.d}">${k.n}<span style="margin-left:auto;font-weight:500">клетка</span><b style="margin-left:6px">${ci+1}</b></div><div class="qbody"><p class="who">Отвечает: ${esc(p.name)}</p><p class="qtext"></p><div id="qa"></div></div>`;
  Q.querySelector('.qtext').textContent=q;
  const qa=$('#qa');
  const finish=ok=>{
-  sfx(ok?'ok':'bad');if(ok){p.correct++;S.done[ci]=true;S.log.unshift(`${p.name}: верно на клетке ${ci+1}`)}
+  sfx(ok?'ok':'bad');if(ok){p.correct++;S.done[ci]=true;S.used[qi]=true;S.log.unshift(`${p.name}: верно на клетке ${ci+1}`)}
   else{S.log.unshift(`${p.name}: ошибка на клетке ${ci+1}, назад на ${from||'старт'}`)}
   const v=document.createElement('div');v.className='qbody';v.style.padding='0';
   v.innerHTML=`<p class="verdict" style="color:${ok?'#1D6B3A':'#B0321E'}">${ok?'Верно! Фишка остаётся на месте.':'Неверно. Фишка возвращается назад.'}</p><p class="ans"><b>Ответ:</b> <span></span></p><button class="go" id="cont">Дальше</button>`;
@@ -263,7 +265,7 @@ function ask(ci,from){
   $('#cont').onclick=async()=>{$('#modal').classList.remove('show');sfx('click');if(!ok){await wait(150);sfx('back');p.pos=from;drawTokens();await wait(250)}next()};
  };
  if(S.mode==='choice'){
-  const o=opts(ci);qa.className='opts';
+  const o=opts(qi);qa.className='opts';
   o.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{qa.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===a)x.classList.add('ok')});if(t!==a)b.classList.add('bad');finish(t===a)};qa.appendChild(b)});
  }else{
   qa.className='opts';
