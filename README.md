@@ -19,3 +19,5 @@
 ## Запуск
 
 Откройте `index.html` в браузере. Можно также включить GitHub Pages: Settings → Pages → Branch `main`, папка `/ (root)`.
+
+Карта: границы стран — Natural Earth (через пакет world-atlas), общественное достояние.
